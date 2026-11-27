@@ -1,19 +1,23 @@
 import { db, operatorId } from "@/lib/db";
 import { referralCode } from "@/lib/crypto";
-import { clientIp, sendLoginLink } from "@/lib/auth";
+import { LANG_COOKIE, clientIp, langCookieOptions, sendLoginLink } from "@/lib/auth";
+import { messages, publicPath, toLocale } from "@/lib/i18n";
 import { readBody, respond, withParam } from "@/lib/http";
 
 const TERMS_VERSION = "2026-10"; // 紹介の決まりの版
 
 export async function POST(req: Request) {
   const b = await readBody(req);
+  const locale = toLocale(b.locale);
+  const t = messages(locale).errors;
+  const home = publicPath(locale, "/");
   const email = (b.email ?? "").toLowerCase();
   if (!email || !b.name) {
-    return respond(req, withParam("/", "error", "お名前とメールアドレスを入れてください") + "#signup",
+    return respond(req, withParam(home, "error", t.nameEmail) + "#signup",
       { error: "name_and_email_required" }, 400);
   }
   if (b.terms !== "on" && b.terms !== "true") {
-    return respond(req, withParam("/", "error", "紹介の決まりへの同意が必要です") + "#signup",
+    return respond(req, withParam(home, "error", t.terms) + "#signup",
       { error: "terms_required" }, 400);
   }
 
@@ -36,6 +40,7 @@ export async function POST(req: Request) {
         terms_version: TERMS_VERSION,
         terms_agreed_at: new Date().toISOString(),
         marketing_opt_in: b.marketing === "on",
+        locale,
       }).select("id").single();
       if (!error) partnerId = data.id;
       else if (!error.message.includes("referral_code")) break;
@@ -43,8 +48,11 @@ export async function POST(req: Request) {
   }
 
   if (partnerId && (existing?.status ?? "active") === "active") {
-    await sendLoginLink(partnerId, email, await clientIp());
+    await sendLoginLink(partnerId, email, await clientIp(), locale);
   }
   // 登録済みかどうかに関わらず同じ応答
-  return respond(req, withParam("/login/", "sent", "1"), { ok: true });
+  // メールは今見ている画面の言語で送る（登録済みの人でも同じ）
+  const res = respond(req, withParam(publicPath(locale, "/login/"), "sent", "1"), { ok: true });
+  res.cookies.set(LANG_COOKIE, locale, langCookieOptions);
+  return res;
 }

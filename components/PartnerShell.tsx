@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Partner } from "@/lib/auth";
 import { Header, MyNav } from "./Header";
+import { messages } from "@/lib/i18n";
 
 export function PartnerShell({
   partner,
@@ -18,8 +19,9 @@ export function PartnerShell({
   action?: ReactNode;
   children: ReactNode;
 }) {
+  const t = messages(partner.locale).shell;
   return (
-    <div className="partner-app">
+    <div className="partner-app" lang={partner.locale}>
       <Header partner={partner} />
       <div className="partner-shell">
         <aside className="partner-sidebar">
@@ -28,21 +30,21 @@ export function PartnerShell({
               {partner.name.slice(0, 1)}
             </span>
             <div>
-              <strong>{partner.name} さん</strong>
-              <span>紹介パートナー</span>
+              <strong>{t.honorific(partner.name)}</strong>
+              <span>{t.role}</span>
             </div>
           </div>
           <p className="sidebar-label">WORKSPACE</p>
-          <MyNav current={current} />
+          <MyNav current={current} locale={partner.locale} />
           <div className="sidebar-help">
             <span aria-hidden="true">↗</span>
-            <strong>いいつながりを、次の一歩に。</strong>
-            <p>紹介文や資料は「紹介する」から、いつでも取り出せます。</p>
-            <Link href="/my/products/">紹介キットを見る →</Link>
+            <strong>{t.helpTitle}</strong>
+            <p>{t.helpBody}</p>
+            <Link href="/my/products/">{t.helpLink}</Link>
           </div>
           <form action="/api/logout/" method="post" className="sidebar-logout">
             <button type="submit" className="link">
-              ログアウト <span aria-hidden="true">↗</span>
+              {t.logout} <span aria-hidden="true">↗</span>
             </button>
           </form>
         </aside>
@@ -57,8 +59,8 @@ export function PartnerShell({
           </div>
           {children}
           <footer className="workspace-footer">
-            <span>Consilegy 紹介パートナー</span>
-            <Link href="/#rules">紹介の決まり ↗</Link>
+            <span>{t.footer}</span>
+            <Link href={`${partner.locale === "en" ? "/en/" : "/"}#rules`}>{t.rules}</Link>
           </footer>
         </main>
       </div>

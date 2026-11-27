@@ -1,4 +1,5 @@
 import type { ProductCard } from "./queries";
+import type { Locale } from "./i18n";
 
 export const REVENUE_EDITION_ORDER = [
   "b2b",
@@ -51,6 +52,50 @@ export const REVENUE_EDITIONS = {
   },
 } as const;
 
+// 英語版（/en/ の画面と、言語が英語の紹介者のマイページ）。URLは consilegy.com の英語ページ
+export const REVENUE_EDITIONS_EN: Record<RevenueEdition, { name: string; label: string; audience: string; scene: string; description: string; fit: string; url: string }> = {
+  b2b: {
+    name: "Revenue CRM for B2B Sales",
+    label: "B2B Sales edition",
+    audience: "For B2B sales teams",
+    scene: "When you hear \"Our deals have outgrown the spreadsheet.\"",
+    description:
+      "Leads, deals and closed business in one place. For companies that want to manage deal progress and follow-ups.",
+    fit: "B2B sales teams that want to manage leads, deals and closed business together, and see each rep's follow-ups and deal progress.",
+    url: "https://consilegy.com/en/crm/",
+  },
+  contractor: {
+    name: "Revenue CRM for Development & Production",
+    label: "Development & Production edition",
+    audience: "For agencies, studios and service firms",
+    scene: "When you hear \"We can't tell when we can start the next project.\"",
+    description:
+      "Projects, estimates, team capacity and delivery in one place. For companies that want to see when they can start and what happens after the deal is won.",
+    fit: "Development, production and service firms that want to bring projects, estimates, team capacity and delivery together, and check start dates before they quote.",
+    url: "https://consilegy.com/en/crm/contractor/",
+  },
+  reseller: {
+    name: "Revenue CRM for SaaS Resellers",
+    label: "SaaS Reseller edition",
+    audience: "For SaaS and license resellers",
+    scene: "When you hear \"We're going to miss a renewal one of these days.\"",
+    description:
+      "Customer contracts, renewals and recurring revenue in one place. For resellers that want to catch missed renewals and churn risk early.",
+    fit: "Resellers of SaaS or licenses that want to track each customer's renewals and recurring revenue, and plan upsells and renewal follow-ups.",
+    url: "https://consilegy.com/en/crm/reseller/",
+  },
+  b2c: {
+    name: "Revenue CRM for Schools",
+    label: "Schools edition",
+    audience: "For schools and classes",
+    scene: "When you hear \"Managing students and collecting tuition is exhausting.\"",
+    description:
+      "Student enrollment, lessons and monthly tuition in one place. For schools that want to organize student communication and day-to-day operations.",
+    fit: "Classes and schools that want to manage enrollment, breaks and withdrawals, lesson records and monthly tuition together, and smooth handovers between teachers and communication with students.",
+    url: "https://consilegy.com/en/crm/school/",
+  },
+};
+
 function isRevenueEdition(value?: string | null): value is RevenueEdition {
   return REVENUE_EDITION_ORDER.some((edition) => edition === value);
 }
@@ -61,7 +106,7 @@ export function revenueEdition(value?: string | null): RevenueEdition {
 
 // Editions share the existing product ID and reward rules so previous referrals,
 // signed product events and payment attribution continue to work.
-export function productOffers(products: ProductCard[]) {
+export function productOffers(products: ProductCard[], locale: Locale = "ja") {
   return products.flatMap((product) => {
     if (product.slug !== "revenue-crm") {
       return [
@@ -74,14 +119,15 @@ export function productOffers(products: ProductCard[]) {
         },
       ];
     }
+    const info = locale === "en" ? REVENUE_EDITIONS_EN : REVENUE_EDITIONS;
     return REVENUE_EDITION_ORDER.map((edition) => ({
       ...product,
       key: `${product.id}-${edition}`,
       edition,
-      name: REVENUE_EDITIONS[edition].name,
-      audience: REVENUE_EDITIONS[edition].audience,
-      scene: REVENUE_EDITIONS[edition].scene as string,
-      fit_summary: REVENUE_EDITIONS[edition].description,
+      name: info[edition].name as string,
+      audience: info[edition].audience as string,
+      scene: info[edition].scene as string,
+      fit_summary: info[edition].description as string,
     }));
   });
 }
@@ -92,7 +138,8 @@ export function productKitPath(slug: string, edition?: RevenueEdition) {
   return `/my/products/?${params}`;
 }
 
-export function editionKit(edition: RevenueEdition, link: string) {
+export function editionKit(edition: RevenueEdition, link: string, locale: Locale = "ja") {
+  if (locale === "en") return editionKitEn(edition, link);
   const info = REVENUE_EDITIONS[edition];
   const materials: { title: string; url: string }[] = [
     { title: `${info.label}の機能・料金を見る`, url: info.url },
@@ -121,6 +168,7 @@ export function editionDestination(
   slug: string,
   destination: string,
   edition?: string | null,
+  lang?: string | null,
 ) {
   if (slug !== "revenue-crm" || !isRevenueEdition(edition)) return destination;
   const url = new URL(destination);
@@ -131,7 +179,21 @@ export function editionDestination(
   if (url.origin !== "https://consilegy.com" && !sharedDemos)
     return destination;
   url.hostname = "consilegy.com";
-  url.pathname = new URL(REVENUE_EDITIONS[edition].url).pathname;
+  // 英語の紹介キットのリンク（?lang=en）は consilegy.com の英語ページへ
+  url.pathname = new URL((lang === "en" ? REVENUE_EDITIONS_EN : REVENUE_EDITIONS)[edition].url).pathname;
   url.hash = "";
   return url.toString();
+}
+
+function editionKitEn(edition: RevenueEdition, link: string) {
+  const info = REVENUE_EDITIONS_EN[edition];
+  return {
+    tagline: `${info.description}\n${link}`,
+    forward_message: `I came across a service that might fit your work, so I wanted to share it.\n\nIt's the ${info.label} of Revenue CRM. ${info.description}\n\nYou can find the details here:\n${link}`,
+    fit: info.fit,
+    pricing: `Pricing and the free trial for the ${info.label} are on the official page.`,
+    materials: [{ title: `Features and pricing of the ${info.label}`, url: info.url }],
+    screens: [] as { title: string; url: string }[],
+    faq: [{ q: `Who is the ${info.label} a good fit for?`, a: info.fit }],
+  };
 }

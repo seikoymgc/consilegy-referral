@@ -1,15 +1,19 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { Partner } from "@/lib/auth";
+import { messages, publicPath, type Locale } from "@/lib/i18n";
 
 // ヘッダーには常に「ログイン」（ログイン中は「マイページ」）
-export function Header({ partner }: { partner: Partner | null }) {
+// ログイン前は locale（URLの言語）、ログイン中は紹介者の言語で出す
+export function Header({ partner, locale }: { partner: Partner | null; locale?: Locale }) {
+  const lang = partner?.locale ?? locale ?? "ja";
+  const t = messages(lang);
   return (
     <header className="topbar">
       <Link
-        href="/"
+        href={publicPath(lang, "/")}
         className="brand"
-        aria-label="Consilegy 紹介パートナー ホーム"
+        aria-label={t.homeAria}
       >
         <Image
           src="/images/consilegy-logo.svg"
@@ -18,22 +22,33 @@ export function Header({ partner }: { partner: Partner | null }) {
           height={28}
           className="brand-logo"
         />
-        <span className="brand-caption">紹介パートナー</span>
+        <span className="brand-caption">{t.brandCaption}</span>
       </Link>
       <nav>
         {partner ? (
           <>
-            <Link href="/my/">マイページ</Link>
-            {partner.role === "admin" && <Link href="/admin/">管理</Link>}
+            <Link href="/my/">{t.nav.myPage}</Link>
+            {partner.role === "admin" && <Link href="/admin/">{t.nav.admin}</Link>}
           </>
         ) : (
           <>
-            <Link href="/#products" className="header-product-link">
-              紹介できる製品
+            <Link
+              href={t.nav.langSwitchHref}
+              hrefLang={lang === "en" ? "ja" : "en"}
+              className="header-lang-link"
+              aria-label={t.nav.langSwitch}
+            >
+              <span className="label-full">{t.nav.langSwitch}</span>
+              <span className="label-short">{t.nav.langSwitchShort}</span>
             </Link>
-            <Link href="/login/">ログイン</Link>
-            <Link href="/#signup" className="button action-primary header-cta">
-              パートナー登録 <span aria-hidden="true">↗</span>
+            <Link href={`${publicPath(lang, "/")}#products`} className="header-product-link">
+              {t.nav.products}
+            </Link>
+            <Link href={publicPath(lang, "/login/")}>{t.nav.login}</Link>
+            <Link href={`${publicPath(lang, "/")}#signup`} className="button action-primary header-cta">
+              <span className="label-full">{t.nav.signup}</span>
+              <span className="label-short">{t.nav.signupShort}</span>{" "}
+              <span aria-hidden="true">↗</span>
             </Link>
           </>
         )}
@@ -42,17 +57,14 @@ export function Header({ partner }: { partner: Partner | null }) {
   );
 }
 
-export function MyNav({ current }: { current: string }) {
-  const items = [
-    ["/my/", "ホーム"],
-    ["/my/products/", "紹介する"],
-    ["/my/referrals/", "紹介案件"],
-    ["/my/rewards/", "報酬・支払い"],
-    ["/my/settings/", "登録情報"],
-  ];
-  const shortLabels = ["ホーム", "紹介する", "案件", "報酬", "設定"];
+export function MyNav({ current, locale = "ja" }: { current: string; locale?: Locale }) {
+  const t = messages(locale).myNav;
+  const items = ["/my/", "/my/products/", "/my/referrals/", "/my/rewards/", "/my/settings/"].map(
+    (href, i) => [href, t.items[i]],
+  );
+  const shortLabels = t.short;
   return (
-    <nav className="subnav partner-nav" aria-label="マイページ">
+    <nav className="subnav partner-nav" aria-label={t.aria}>
       {items.map(([href, label], index) => (
         <Link
           key={href}
@@ -100,15 +112,17 @@ export function AdminNav({ current }: { current: string }) {
 
 export function Notice({
   params,
+  locale = "ja",
 }: {
   params: { error?: string; saved?: string };
+  locale?: Locale;
 }) {
   return (
     <>
       {params.error && <p className="alert error">{params.error}</p>}
       {params.saved && (
         <p className="alert ok">
-          {params.saved === "1" ? "保存しました。" : params.saved}
+          {params.saved === "1" ? messages(locale).saved : params.saved}
         </p>
       )}
     </>

@@ -2974,3 +2974,19 @@ label,
 .benefit-strip + .promise-section {
   margin-top: 56px;
 }
+
+/* ヘッダーの言語切替とCTA：スマホ幅では短い表記にして1行に収める */
+.topbar nav > a {
+  white-space: nowrap;
+}
+.topbar .label-short {
+  display: none;
+}
+@media (max-width: 640px) {
+  .topbar .label-full {
+    display: none;
+  }
+  .topbar .label-short {
+    display: inline;
+  }
+}

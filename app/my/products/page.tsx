@@ -10,10 +10,60 @@ import {
   revenueEdition,
 } from "@/lib/product-editions";
 
+import type { Locale } from "@/lib/i18n";
+
 export const instant = false;
 
-const DISCLOSURE =
-  "なお、私はConsilegy合同会社の紹介パートナー制度に登録しており、ご契約に至った場合は同社から紹介料を受け取ります。ご判断の材料としてお伝えしておきます。";
+const copy = {
+  ja: {
+    disclosure:
+      "なお、私はConsilegy合同会社の紹介パートナー制度に登録しており、ご契約に至った場合は同社から紹介料を受け取ります。ご判断の材料としてお伝えしておきます。",
+    title: "紹介する",
+    description: "紹介先の仕事に合うエディションを選んで、紹介文とリンクを取り出せます。",
+    pickerAria: "紹介するエディション",
+    kit: "紹介キット",
+    preparing: "（準備中）",
+    unavailable: "この製品は今は紹介できません。",
+    yourLink: "あなたの紹介リンク",
+    copyLink: "リンクをコピー",
+    linkNote: "このリンクから申し込まれると、30日間あなたの紹介として記録されます。",
+    tagline: "一言紹介文",
+    message: "そのまま送れる、紹介メッセージ",
+    copyMessage: "紹介文をコピー",
+    fitSchool: "合う教室・スクール",
+    fitCompany: "合う会社",
+    pricing: "料金の要点",
+    materials: "資料・画面",
+    faq: "質問への答え方",
+    disclosureTitle: "紹介料について伝えるときに",
+    disclosureLabel: "開示文のひな形（全製品共通）",
+    copyDisclosure: "開示文をコピー",
+  },
+  en: {
+    disclosure:
+      "For transparency: I am registered with Consilegy LLC's referral partner program, and I will receive a referral fee from them if you sign up. I wanted you to know as you make your decision.",
+    title: "Refer",
+    description: "Choose the edition that fits their work, then copy the message and your link.",
+    pickerAria: "Edition to refer",
+    kit: "Referral kit",
+    preparing: " (coming soon)",
+    unavailable: "This product cannot be referred right now.",
+    yourLink: "Your referral link",
+    copyLink: "Copy link",
+    linkNote: "Sign-ups through this link are recorded as your referral for 30 days.",
+    tagline: "One-line introduction",
+    message: "A message you can send as is",
+    copyMessage: "Copy message",
+    fitSchool: "Schools it fits",
+    fitCompany: "Companies it fits",
+    pricing: "Pricing at a glance",
+    materials: "Materials",
+    faq: "How to answer questions",
+    disclosureTitle: "When you mention the referral fee",
+    disclosureLabel: "Disclosure template (all products)",
+    copyDisclosure: "Copy disclosure",
+  },
+} satisfies Record<Locale, unknown>;
 
 export default async function MyProducts({
   searchParams,
@@ -21,24 +71,25 @@ export default async function MyProducts({
   searchParams: Promise<{ product?: string; edition?: string }>;
 }) {
   const p = await requirePartner();
+  const t = copy[p.locale];
   const [{ product, edition }, products] = await Promise.all([
     searchParams,
     listProducts(),
   ]);
   const selected = product ?? products.find((x) => x.status === "public")?.slug;
   const kit = selected
-    ? await getKit(p.referral_code, selected, edition)
+    ? await getKit(p.referral_code, selected, edition, p.locale)
     : null;
 
   return (
     <PartnerShell
       partner={p}
       current="/my/products/"
-      title="紹介する"
-      description="紹介先の仕事に合うエディションを選んで、紹介文とリンクを取り出せます。"
+      title={t.title}
+      description={t.description}
     >
-      <nav className="tabs edition-picker" aria-label="紹介するエディション">
-        {productOffers(products).map((x) =>
+      <nav className="tabs edition-picker" aria-label={t.pickerAria}>
+        {productOffers(products, p.locale).map((x) =>
           x.status === "public" ? (
             <Link
               key={x.key}
@@ -51,21 +102,22 @@ export default async function MyProducts({
               }
             >
               <span>{x.name}</span>
-              <small>{x.audience || "紹介キット"}</small>
+              <small>{x.audience || t.kit}</small>
               <span className="edition-picker-arrow" aria-hidden="true">
                 ↗
               </span>
             </Link>
           ) : (
             <span key={x.key} className="muted">
-              {x.name}（準備中）
+              {x.name}
+              {t.preparing}
             </span>
           ),
         )}
       </nav>
 
       {!kit ? (
-        <p className="alert error">この製品は今は紹介できません。</p>
+        <p className="alert error">{t.unavailable}</p>
       ) : (
         <>
           <div className="kit-selected-heading">
@@ -74,29 +126,27 @@ export default async function MyProducts({
           </div>
           <div className="kit-content-grid">
             <section className="card referral-link-card">
-              <h2>あなたの紹介リンク</h2>
+              <h2>{t.yourLink}</h2>
               <div className="referral-link-box">
                 <code className="copy">{kit.link}</code>
-                <CopyButton value={kit.link} label="リンクをコピー" />
+                <CopyButton locale={p.locale} value={kit.link} label={t.copyLink} />
               </div>
-              <p className="label">
-                このリンクから申し込まれると、30日間あなたの紹介として記録されます。
-              </p>
+              <p className="label">{t.linkNote}</p>
             </section>
 
             {kit.tagline && (
               <section className="card">
-                <h2>一言紹介文</h2>
+                <h2>{t.tagline}</h2>
                 <p className="pre">{kit.tagline}</p>
               </section>
             )}
             {kit.forward_message && (
               <section className="card message-card">
                 <div className="panel-heading">
-                  <h2>そのまま送れる、紹介メッセージ</h2>
-                  <CopyButton
+                  <h2>{t.message}</h2>
+                  <CopyButton locale={p.locale}
                     value={kit.forward_message}
-                    label="紹介文をコピー"
+                    label={t.copyMessage}
                   />
                 </div>
                 <p className="pre">{kit.forward_message}</p>
@@ -105,20 +155,20 @@ export default async function MyProducts({
             {kit.fit && (
               <section className="card">
                 <h2>
-                  {kit.edition === "b2c" ? "合う教室・スクール" : "合う会社"}
+                  {kit.edition === "b2c" ? t.fitSchool : t.fitCompany}
                 </h2>
                 <p className="pre">{kit.fit}</p>
               </section>
             )}
             {kit.pricing && (
               <section className="card">
-                <h2>料金の要点</h2>
+                <h2>{t.pricing}</h2>
                 <p className="pre">{kit.pricing}</p>
               </section>
             )}
             {(kit.materials.length > 0 || kit.screens.length > 0) && (
               <section className="card">
-                <h2>資料・画面</h2>
+                <h2>{t.materials}</h2>
                 <ul>
                   {[...kit.materials, ...kit.screens].map((m) => (
                     <li key={m.url}>
@@ -132,7 +182,7 @@ export default async function MyProducts({
             )}
             {kit.faq.length > 0 && (
               <section className="card">
-                <h2>質問への答え方</h2>
+                <h2>{t.faq}</h2>
                 <dl>
                   {kit.faq.map((f) => (
                     <div key={f.q}>
@@ -145,10 +195,10 @@ export default async function MyProducts({
             )}
             <section className="card disclosure-card">
               <p className="eyebrow">FOR A CLEAR INTRODUCTION</p>
-              <h2>紹介料について伝えるときに</h2>
-              <p className="label">開示文のひな形（全製品共通）</p>
-              <p className="pre">{DISCLOSURE}</p>
-              <CopyButton value={DISCLOSURE} label="開示文をコピー" />
+              <h2>{t.disclosureTitle}</h2>
+              <p className="label">{t.disclosureLabel}</p>
+              <p className="pre">{t.disclosure}</p>
+              <CopyButton locale={p.locale} value={t.disclosure} label={t.copyDisclosure} />
             </section>
           </div>
         </>
