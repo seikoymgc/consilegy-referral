@@ -1,6 +1,11 @@
+import type { Metadata } from "next";
 import { LoginView } from "@/components/AuthPages";
 
 export const instant = false;
+
+export const metadata: Metadata = {
+  title: "Log in | Consilegy Referral Partners",
+};
 
 export default async function LoginPage({
   searchParams,
