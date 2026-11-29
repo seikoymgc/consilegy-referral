@@ -1,69 +1,146 @@
 import Link from "next/link";
 import { requirePartner } from "@/lib/auth";
 import { getSummary } from "@/lib/queries";
-import { yen, ymd } from "@/lib/referrals";
+import { date, money, type Locale } from "@/lib/i18n";
 import { EmptyState, PartnerShell } from "@/components/PartnerShell";
 
 export const instant = false;
 
+const copy = {
+  ja: {
+    title: (n: string) => `${n} さん、こんにちは。`,
+    description: "紹介の状況と、つながりから生まれた成果を確認できます。",
+    refer: "製品を紹介する",
+    overviewAria: "報酬の概要",
+    total: "累計の確定報酬",
+    carry: "繰り越し中",
+    breakdown: "報酬の内訳を見る ↗",
+    nextPayment: "次回のお支払い",
+    none: "予定はありません",
+    scheduled: (m: string) => `${m} 分のお支払いを予定しています。`,
+    rule: "確定した報酬が合計5,000円以上の月に、翌月末のお支払いを予定します。",
+    checkBank: "振込先を確認する ↗",
+    statusAria: "紹介の状況",
+    referred: "紹介した件数",
+    inProgress: "商談中",
+    paying: "有料契約中",
+    unit: "件",
+    bankTitle: "報酬を受け取る準備をしましょう",
+    bankBody: "確定した報酬があります。お支払いに向けて振込先を登録してください。",
+    bankButton: "振込先を登録する ↗",
+    nextStep: "次の一歩",
+    first: "はじめての紹介を送ってみる",
+    nextOne: "次の紹介先に、合いそうな製品を探す",
+    editions: "4つのエディションから選んで、紹介文やリンクを取り出せます。",
+    checkReferrals: "紹介案件の進み具合を確認する",
+    checkReferralsBody: "受理から商談、契約までの状況を確認できます。",
+    byProduct: "製品ごとの内訳",
+    emptyTitle: "最初のつながりを、ここから。",
+    emptyBody: "紹介した案件と確定した報酬が、ここに表示されます。",
+    kit: "紹介キットを見る ↗",
+    product: "製品",
+    count: "紹介件数",
+    reward: "確定報酬",
+    countCell: (n: number) => `${n}件`,
+    updated: "最終更新：",
+  },
+  en: {
+    title: (n: string) => `Hi ${n}.`,
+    description: "See how your referrals are going and what your connections have earned.",
+    refer: "Refer a product",
+    overviewAria: "Reward summary",
+    total: "Total confirmed rewards",
+    carry: "Carried over",
+    breakdown: "See reward details ↗",
+    nextPayment: "Next payment",
+    none: "Nothing scheduled",
+    scheduled: (m: string) => `Payment for ${m} is scheduled.`,
+    rule: "When your confirmed rewards total ¥5,000 or more in a month, we pay at the end of the following month.",
+    checkBank: "Check payout account ↗",
+    statusAria: "Referral status",
+    referred: "Referrals",
+    inProgress: "In conversation",
+    paying: "Paying customers",
+    unit: "",
+    bankTitle: "Get ready to receive your reward",
+    bankBody: "You have confirmed rewards. Please add your payout account so we can pay you.",
+    bankButton: "Add payout account ↗",
+    nextStep: "Next step",
+    first: "Send your first referral",
+    nextOne: "Find a product that fits your next contact",
+    editions: "Choose from four editions and copy the message and link.",
+    checkReferrals: "Check how your referrals are going",
+    checkReferralsBody: "Follow each one from acceptance to meeting to contract.",
+    byProduct: "By product",
+    emptyTitle: "Your first connection starts here.",
+    emptyBody: "Your referrals and confirmed rewards will show up here.",
+    kit: "Open your referral kit ↗",
+    product: "Product",
+    count: "Referrals",
+    reward: "Confirmed rewards",
+    countCell: (n: number) => `${n}`,
+    updated: "Last updated: ",
+  },
+} satisfies Record<Locale, unknown>;
+
 export default async function MyHome() {
   const p = await requirePartner();
   const s = await getSummary(p.id);
+  const t = copy[p.locale];
+  const yen = (n: number) => money(p.locale, n);
   const needsBank =
     p.payout_method === "bank" && !p.bank_last4 && s.confirmedTotal > 0;
   return (
     <PartnerShell
       partner={p}
       current="/my/"
-      title={`${p.name} さん、こんにちは。`}
-      description="紹介の状況と、つながりから生まれた成果を確認できます。"
+      title={t.title(p.name)}
+      description={t.description}
       action={
         <Link href="/my/products/" className="button action-primary primary-referral-button">
-          製品を紹介する <span aria-hidden="true">↗</span>
+          {t.refer} <span aria-hidden="true">↗</span>
         </Link>
       }
     >
-      <section className="dashboard-overview" aria-label="報酬の概要">
+      <section className="dashboard-overview" aria-label={t.overviewAria}>
         <div className="earnings-card">
           <p className="eyebrow">YOUR CONNECTIONS, YOUR REWARDS</p>
-          <p className="metric-label">累計の確定報酬</p>
+          <p className="metric-label">{t.total}</p>
           <p className="earnings-value">{yen(s.confirmedTotal)}</p>
           <div className="earnings-bottom">
             <span>
-              繰り越し中 <strong>{yen(s.carryOver)}</strong>
+              {t.carry} <strong>{yen(s.carryOver)}</strong>
             </span>
-            <Link href="/my/rewards/">報酬の内訳を見る ↗</Link>
+            <Link href="/my/rewards/">{t.breakdown}</Link>
           </div>
         </div>
         <div className="next-payment-card">
           <p className="eyebrow">NEXT PAYMENT</p>
-          <h2>次回のお支払い</h2>
+          <h2>{t.nextPayment}</h2>
           <p className="payment-amount">
-            {s.nextPayout ? yen(s.nextPayout.amount) : "予定はありません"}
+            {s.nextPayout ? yen(s.nextPayout.amount) : t.none}
           </p>
           <p>
             {s.nextPayout
-              ? `${s.nextPayout.month.slice(0, 7)} 分のお支払いを予定しています。`
-              : "確定した報酬が合計5,000円以上の月に、翌月末のお支払いを予定します。"}
+              ? t.scheduled(s.nextPayout.month.slice(0, 7))
+              : t.rule}
           </p>
-          <Link href="/my/settings/">振込先を確認する ↗</Link>
+          <Link href="/my/settings/">{t.checkBank}</Link>
         </div>
       </section>
-      <section className="workspace-metrics" aria-label="紹介の状況">
-        <Stat label="紹介した件数" value={s.referralCount} unit="件" />
-        <Stat label="商談中" value={s.inProgress} unit="件" />
-        <Stat label="有料契約中" value={s.paying} unit="件" />
+      <section className="workspace-metrics" aria-label={t.statusAria}>
+        <Stat label={t.referred} value={s.referralCount} unit={t.unit} />
+        <Stat label={t.inProgress} value={s.inProgress} unit={t.unit} />
+        <Stat label={t.paying} value={s.paying} unit={t.unit} />
       </section>
       {needsBank && (
         <div className="workspace-callout">
           <div>
-            <strong>報酬を受け取る準備をしましょう</strong>
-            <p>
-              確定した報酬があります。お支払いに向けて振込先を登録してください。
-            </p>
+            <strong>{t.bankTitle}</strong>
+            <p>{t.bankBody}</p>
           </div>
           <Link href="/my/settings/#bank" className="button">
-            振込先を登録する ↗
+            {t.bankButton}
           </Link>
         </div>
       )}
@@ -72,7 +149,7 @@ export default async function MyHome() {
           <div className="panel-heading">
             <div>
               <p className="eyebrow">NEXT STEP</p>
-              <h2>次の一歩</h2>
+              <h2>{t.nextStep}</h2>
             </div>
             <span className="panel-mark" aria-hidden="true">
               ↗
@@ -83,21 +160,17 @@ export default async function MyHome() {
               <span className="action-number">01</span>
               <div>
                 <strong>
-                  {s.referralCount === 0
-                    ? "はじめての紹介を送ってみる"
-                    : "次の紹介先に、合いそうな製品を探す"}
+                  {s.referralCount === 0 ? t.first : t.nextOne}
                 </strong>
-                <p>
-                  4つのエディションから選んで、紹介文やリンクを取り出せます。
-                </p>
+                <p>{t.editions}</p>
               </div>
               <span aria-hidden="true">↗</span>
             </Link>
             <Link href="/my/referrals/">
               <span className="action-number">02</span>
               <div>
-                <strong>紹介案件の進み具合を確認する</strong>
-                <p>受理から商談、契約までの状況を確認できます。</p>
+                <strong>{t.checkReferrals}</strong>
+                <p>{t.checkReferralsBody}</p>
               </div>
               <span aria-hidden="true">↗</span>
             </Link>
@@ -107,16 +180,16 @@ export default async function MyHome() {
           <div className="panel-heading">
             <div>
               <p className="eyebrow">BY PRODUCT</p>
-              <h2>製品ごとの内訳</h2>
+              <h2>{t.byProduct}</h2>
             </div>
           </div>
           {s.byProduct.length === 0 ? (
             <EmptyState
-              title="最初のつながりを、ここから。"
-              description="紹介した案件と確定した報酬が、ここに表示されます。"
+              title={t.emptyTitle}
+              description={t.emptyBody}
               action={
                 <Link href="/my/products/" className="text-link">
-                  紹介キットを見る ↗
+                  {t.kit}
                 </Link>
               }
             />
@@ -125,16 +198,16 @@ export default async function MyHome() {
               <table>
                 <thead>
                   <tr>
-                    <th>製品</th>
-                    <th>紹介件数</th>
-                    <th>確定報酬</th>
+                    <th>{t.product}</th>
+                    <th>{t.count}</th>
+                    <th>{t.reward}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {s.byProduct.map((b) => (
                     <tr key={b.slug}>
                       <td>{b.name}</td>
-                      <td>{b.count}件</td>
+                      <td>{t.countCell(b.count)}</td>
                       <td className="amount-cell">{yen(b.reward)}</td>
                     </tr>
                   ))}
@@ -144,7 +217,10 @@ export default async function MyHome() {
           )}
         </section>
       </div>
-      <p className="workspace-updated">最終更新：{ymd(new Date())}</p>
+      <p className="workspace-updated">
+        {t.updated}
+        {date(p.locale, new Date())}
+      </p>
     </PartnerShell>
   );
 }

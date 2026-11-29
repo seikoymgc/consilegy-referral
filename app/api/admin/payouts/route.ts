@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { messages, toLocale } from "@/lib/i18n";
 import { sendMail } from "@/lib/mail";
 import { apiAdmin } from "@/lib/guard";
 import { readBody, respond, withParam } from "@/lib/http";
@@ -26,12 +27,15 @@ export async function POST(req: Request) {
     await db().from("commissions").update({ status: "paid" }).eq("payout_id", payout.id).eq("status", "confirmed");
     await issueStatement(payout.id); // 支払通知書PDF（7年保存）
 
-    const { data: p } = await db().from("partners").select("email, name").eq("id", payout.partner_id).single();
+    const { data: p } = await db().from("partners").select("email, name, locale").eq("id", payout.partner_id).single();
     if (p) {
+      const locale = toLocale(p.locale);
+      const m = messages(locale).mail;
       await sendMail({
         to: p.email,
-        subject: "【Consilegy 紹介パートナー】報酬をお振込みしました",
-        text: `${p.name} 様\n\n${payout.month.slice(0, 7)}分の報酬 ${payout.amount.toLocaleString("ja-JP")}円 をお振込みしました（${paidOn}）。\n支払通知書（PDF）と明細は、マイページの「報酬・支払い」でご確認いただけます。\n${appUrl()}/my/rewards/`,
+        locale,
+        subject: m.paidSubject,
+        text: m.paidBody(p.name, payout.month.slice(0, 7), payout.amount, paidOn, `${appUrl()}/my/rewards/`),
       });
     }
   } else if (b.action === "reissue_statement" && payout.status === "paid") {

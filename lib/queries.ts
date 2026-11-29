@@ -1,10 +1,22 @@
 import { appUrl, db, operatorId } from "./db";
 import {
   REVENUE_EDITIONS,
+  REVENUE_EDITIONS_EN,
   editionKit,
   revenueEdition,
   type RevenueEdition,
 } from "./product-editions";
+import type { Locale } from "./i18n";
+
+export type RuleSummary = {
+  kind: string;
+  label: string;
+  rate: number | null;
+  period_months: number | null;
+  once: boolean | null;
+  fixed_amount: number | null;
+  fixed_months: number | null;
+};
 
 export type ProductCard = {
   id: string;
@@ -12,7 +24,7 @@ export type ProductCard = {
   name: string;
   status: "public" | "preparing";
   fit_summary: string | null;
-  rules: { kind: string; label: string }[];
+  rules: RuleSummary[];
 };
 
 // 公開中・準備中の製品と報酬ルール（準備中はルールを返さない）
@@ -30,9 +42,9 @@ export async function listProducts(): Promise<ProductCard[]> {
   const { data: rules } = ids.length
     ? await db()
         .from("reward_rules")
-        .select("product_id, kind, label")
+        .select("product_id, kind, label, rate, period_months, once, fixed_amount, fixed_months")
         .in("product_id", ids)
-    : { data: [] as { product_id: string; kind: string; label: string }[] };
+    : { data: [] as (RuleSummary & { product_id: string })[] };
   return (products ?? []).map((p) => ({
     id: p.id,
     slug: p.slug,
@@ -43,7 +55,15 @@ export async function listProducts(): Promise<ProductCard[]> {
       p.status === "public"
         ? (rules ?? [])
             .filter((r) => r.product_id === p.id)
-            .map((r) => ({ kind: r.kind, label: r.label }))
+            .map((r) => ({
+              kind: r.kind,
+              label: r.label,
+              rate: r.rate,
+              period_months: r.period_months,
+              once: r.once,
+              fixed_amount: r.fixed_amount,
+              fixed_months: r.fixed_months,
+            }))
         : [],
   }));
 }
@@ -52,17 +72,20 @@ export function referralLink(
   code: string,
   productSlug: string,
   edition?: RevenueEdition,
+  locale: Locale = "ja",
 ): string {
   const link = `${appUrl()}/r/${code}/${productSlug}`;
-  return productSlug === "revenue-crm" && edition
-    ? `${link}?edition=${edition}`
-    : link;
+  const params = new URLSearchParams();
+  if (productSlug === "revenue-crm" && edition) params.set("edition", edition);
+  if (locale === "en") params.set("lang", "en");
+  return params.size ? `${link}?${params}` : link;
 }
 
 export async function getKit(
   partnerCode: string,
   productSlug: string,
   requestedEdition?: string,
+  locale: Locale = "ja",
 ) {
   const op = await operatorId();
   const { data: product } = await db()
@@ -81,7 +104,7 @@ export async function getKit(
     product.slug === "revenue-crm"
       ? revenueEdition(requestedEdition)
       : undefined;
-  const link = referralLink(partnerCode, product.slug, edition);
+  const link = referralLink(partnerCode, product.slug, edition, locale);
   const fill = (s: string | null | undefined) =>
     (s ?? "").replaceAll("{link}", link);
   const baseKit = {
@@ -93,11 +116,11 @@ export async function getKit(
     screens: (kit?.screens ?? []) as { title: string; url: string }[],
     faq: (kit?.faq ?? []) as { q: string; a: string }[],
   };
-  const specificKit = edition ? editionKit(edition, link) : undefined;
+  const specificKit = edition ? editionKit(edition, link, locale) : undefined;
   // Keep the operator-managed B2B kit; provide targeted text and materials for
   // the other editions rather than reusing general sales copy.
   const content = specificKit
-    ? edition === "b2b"
+    ? edition === "b2b" && locale === "ja" // 英語は運営が入れた日本語キットを使わない
       ? {
           ...baseKit,
           tagline: baseKit.tagline || specificKit.tagline,
@@ -109,7 +132,7 @@ export async function getKit(
     : baseKit;
   return {
     product: edition
-      ? { ...product, name: REVENUE_EDITIONS[edition].name }
+      ? { ...product, name: (locale === "en" ? REVENUE_EDITIONS_EN : REVENUE_EDITIONS)[edition].name as string }
       : product,
     edition,
     link,

@@ -37,6 +37,7 @@ export async function GET(
       slug,
       product.destination_url,
       new URL(req.url).searchParams.get("edition"),
+      new URL(req.url).searchParams.get("lang"),
     ),
     302,
   );

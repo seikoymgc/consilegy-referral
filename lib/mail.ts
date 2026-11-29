@@ -1,18 +1,14 @@
+import { messages, type Locale } from "./i18n";
+
 // メール送信（Resend）。差出人は Consilegy（no-reply）。
 // 仕組みから自動で届くメールなので、個人の署名ではなく、サービス名と会社名だけを末尾に入れる。
 // お問い合わせは consilegy.com のお問い合わせフォームで受ける。
-export const MAIL_FOOTER = [
-  "──────────",
-  "Consilegy 紹介パートナー",
-  "Consilegy合同会社",
-  "https://referral.consilegy.com",
-  "お問い合わせ：https://consilegy.com/contact/",
-].join("\n");
+// 末尾は紹介者の言語に合わせる（lib/i18n.ts の mail.footer）。管理者宛ては日本語。
 
-export async function sendMail(opts: { to: string; subject: string; text: string }): Promise<void> {
+export async function sendMail(opts: { to: string; subject: string; text: string; locale?: Locale }): Promise<void> {
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.MAIL_FROM ?? "Consilegy <no-reply@consilegy.com>";
-  const text = `${opts.text}\n\n${MAIL_FOOTER}\n`;
+  const text = `${opts.text}\n\n${messages(opts.locale ?? "ja").mail.footer}\n`;
 
   if (!apiKey) {
     // 開発中：送らずにログへ出す
