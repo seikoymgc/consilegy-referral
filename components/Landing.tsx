@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { currentPartner } from "@/lib/auth";
 import { listProducts } from "@/lib/queries";
 import { Header } from "@/components/Header";
+import { Analytics } from "@/components/Analytics";
 import { productOffers, productKitPath } from "@/lib/product-editions";
 import { publicPath, ruleLabel, type Locale } from "@/lib/i18n";
 import { landingCopy } from "./landing-copy";
@@ -27,6 +28,7 @@ export async function Landing({
 
   return (
     <>
+      <Analytics />
       <Header partner={partner} locale={locale} />
       <main className="landing">
         <section className="hero">
